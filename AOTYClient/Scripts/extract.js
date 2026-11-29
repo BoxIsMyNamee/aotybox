@@ -1,4 +1,4 @@
-// parser rev 2026-11-11e
+// parser rev 2026-11-28a
 // AOTY page extractors. Run inside the app's hidden WKWebView (same-origin with
 // albumoftheyear.org) and in CI under linkedom for tests.
 // Selectors ported from edideaur/AOTY-api's scrapers.
@@ -419,12 +419,41 @@ function aotyAlbum(doc, html, pageURL) {
     var tr = trs[t];
     var numTxt = aotyTxt(tr.querySelector(".trackNumber"));
     if (!numTxt) continue;
-    var titleBox = tr.querySelector(".trackTitle a") || tr.querySelector(".trackTitle");
-    var title = aotyTextWithout(titleBox, ".length, .featuredArtists, .trackNotes");
-    var feats = Array.prototype.map.call(tr.querySelectorAll(".trackTitle .featuredArtists a"), aotyTxt).filter(Boolean);
+    var titleCell = tr.querySelector(".trackTitle");
+    // On Various Artists / soundtrack albums, each row starts with
+    // <span class="featuredArtists"><a href="/artist/...">Artist</a></span> - <a href="/song/...">Title</a>
+    // while actual featured artists live in <div class="featuredArtists">feat. ...</div>.
+    var trackArtists = [];
+    var feats = [];
+    if (titleCell) {
+      var faEls = titleCell.querySelectorAll(".featuredArtists");
+      for (var f = 0; f < faEls.length; f++) {
+        var fa = faEls[f];
+        var names = Array.prototype.map.call(fa.querySelectorAll("a"), aotyTxt).filter(Boolean);
+        var txt = aotyTxt(fa);
+        var tag = (fa.tagName || "").toLowerCase();
+        if (tag === "span" && !/^feat\.?\b/i.test(txt)) {
+          if (names.length) {
+            for (var na = 0; na < names.length; na++) trackArtists.push(names[na]);
+          } else if (txt) {
+            trackArtists.push(txt);
+          }
+        } else {
+          for (var nf = 0; nf < names.length; nf++) feats.push(names[nf]);
+        }
+      }
+    }
+    var songLink = titleCell ? titleCell.querySelector("a[href*='/song/']") : null;
+    var title = songLink
+      ? aotyTxt(songLink)
+      : aotyTextWithout(titleCell, ".length, .featuredArtists, .trackNotes");
+    if (!songLink && trackArtists.length) {
+      title = title.replace(/^[\s\-–—]+/, "");
+    }
     tracks.push({
       number: aotyInt(numTxt) || tracks.length + 1,
       title: title,
+      artist: trackArtists.length ? trackArtists.join(", ") : null,
       length: aotyTxt(tr.querySelector(".trackTitle .length")) || null,
       rating: aotyNum(aotyTxt(tr.querySelector(".trackRating span"))),
       features: feats

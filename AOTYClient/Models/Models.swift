@@ -199,6 +199,7 @@ struct Track: Decodable, Identifiable, Hashable {
     let length: String?
     let rating: Double?
     let features: [String]?
+    var artist: String? = nil
     var id: String { "\(number)-\(title)" }
 }
 

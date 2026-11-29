@@ -94,6 +94,13 @@ struct AlbumDetailView: View {
         return fallbackTracks
     }
 
+    private func trackSubtitle(_ t: Track) -> String? {
+        var parts: [String] = []
+        if let artist = t.artist, !artist.isEmpty { parts.append(artist) }
+        if let f = t.features, !f.isEmpty { parts.append("feat. " + f.joined(separator: ", ")) }
+        return parts.isEmpty ? nil : parts.joined(separator: " · ")
+    }
+
     /// AOTY has no tracklist (common for singles): try Apple Music, then Genius,
     /// and for a single fall back to the title track.
     private func loadFallbackTracks(_ a: AlbumDetail) async {
@@ -238,8 +245,10 @@ struct AlbumDetailView: View {
             if !trackList.isEmpty {
                 Section {
                     ForEach(showAllTracks ? trackList : Array(trackList.prefix(8))) { t in
-                        NavRow(value: SongRoute(artist: a.artist, title: t.title, album: a.title, cover: a.coverURL, artistPath: artistPath(a)),
-                               artist: a.artist, album: a.title, song: t.title, appleMusicURL: appleMusicLink(a), cover: a.coverURL) {
+                        let trackArtist = t.artist ?? a.artist
+                        NavRow(value: SongRoute(artist: trackArtist, title: t.title, album: a.title, cover: a.coverURL,
+                                                artistPath: t.artist == nil ? artistPath(a) : nil),
+                               artist: trackArtist, album: a.title, song: t.title, appleMusicURL: appleMusicLink(a), cover: a.coverURL) {
                             HStack(spacing: 12) {
                                 Text("\(t.number)")
                                     #if os(macOS)
@@ -252,8 +261,8 @@ struct AlbumDetailView: View {
                                         .font(.title3.weight(.medium))
                                         #endif
                                         .foregroundStyle(.primary)
-                                    if let f = t.features, !f.isEmpty {
-                                        Text("feat. " + f.joined(separator: ", "))
+                                    if let sub = trackSubtitle(t) {
+                                        Text(sub)
                                             #if os(macOS)
                                             .font(.subheadline)
                                             #else

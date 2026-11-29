@@ -296,6 +296,15 @@ for (const [kind, path] of pages) {
   check(n0 && n0.user === "Janedoesong" && n0.time === "2h" && /commented on your review of Eveline Breaker/.test(n0.text) && /1576264-idle-viewer/.test(n0.href) && n0.unread === false, "notification row: " + JSON.stringify(n0));
   const hb = aotyExtract("me", `<div id="header"><div class="mobileProfile"><button><img src="https://cdn.albumoftheyear.org/user/thumbs/x.jpg"></button><i class="fas fa-circle alertNotification mobile"></i><div id="userLinks"><div><a href="/notifications/">Notifications</a></div></div></div></div>`, "x");
   check(hb.notifications && hb.notifications.count === 1, "header unread dot: " + JSON.stringify(hb.notifications));
+  const va = aotyExtract("album", `<table class="trackListTable">
+    <tr><td class="trackNumber">1</td><td class="trackTitle"><span class="featuredArtists"><a href="/artist/667-justice/">Justice</a></span> - <a href="/song/1466344-starting-from-zero/">Starting From Zero</a><div class="length">3:11</div><div class="featuredArtists">feat. <a href="/artist/18349-michael-mcdonald/">Michael McDonald</a></div></td><td class="trackRating"><span>73</span></td></tr>
+    <tr><td class="trackNumber">5</td><td class="trackTitle"><span class="featuredArtists"><a href="/artist/583999-ca7riel-paco-amoroso/">CA7RIEL &amp; Paco Amoroso</a>, <a href="/artist/124350-pinkpantheress/">PinkPantheress</a></span> - <a href="/song/1466348-sexy-magic/">Sexy Magic</a><div class="length">3:15</div><div class="featuredArtists"></div></td><td class="trackRating"><span>79</span></td></tr>
+    <tr><td class="trackNumber">7</td><td class="trackTitle"><span class="featuredArtists"><a href="/artist/20340-dua-lipa/">Dua Lipa</a></span> - Go Easy<div class="length">3:12</div><div class="featuredArtists"></div></td><td class="trackRating"><span>79</span></td></tr>
+  </table>`, "x");
+  const [vt1, vt2, vt3] = va.tracklist;
+  check(vt1 && vt1.title === "Starting From Zero" && vt1.artist === "Justice" && JSON.stringify(vt1.features) === '["Michael McDonald"]', "VA track with feat: " + JSON.stringify(vt1));
+  check(vt2 && vt2.title === "Sexy Magic" && vt2.artist === "CA7RIEL & Paco Amoroso, PinkPantheress" && vt2.features.length === 0, "VA track multi-artist: " + JSON.stringify(vt2));
+  check(vt3 && vt3.title === "Go Easy" && vt3.artist === "Dua Lipa" && vt3.features.length === 0, "VA track plain title: " + JSON.stringify(vt3));
 }
 
 console.log(`\n${failures} failure(s)`);
