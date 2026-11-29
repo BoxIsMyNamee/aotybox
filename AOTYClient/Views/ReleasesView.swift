@@ -78,7 +78,7 @@ struct ReleasesView: View {
 }
 
 /// One feed's list. Each page keeps its own data, so swiping back is instant.
-private struct FeedList: View {
+struct FeedList: View {
     let feed: ReleasesView.Feed
     let singles: Bool
     @ObservedObject private var genreStore = GenreStore.shared
@@ -159,7 +159,7 @@ private struct FeedList: View {
                 }
                     .onAppear {
                         genreStore.appeared(album.slug)
-                        if album == albums.last { Task { await loadMore() } }
+                        if albums.suffix(6).contains(album) { Task { await loadMore() } }
                     }
                     .onDisappear { genreStore.disappeared(album.slug) }
             }

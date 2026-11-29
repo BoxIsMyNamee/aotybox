@@ -104,7 +104,15 @@ private struct SearchContent: View {
 
                 if !thisWeek.isEmpty {
                     VStack(alignment: .leading, spacing: 12) {
-                        Text("Upcoming").font(.title3.bold())
+                        Button { push(UpcomingRoute()) } label: {
+                            HStack(spacing: 5) {
+                                Text("Upcoming").font(.title2.bold()).foregroundStyle(.primary)
+                                Image(systemName: "chevron.right").font(.subheadline.weight(.bold)).foregroundStyle(.secondary)
+                            }
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
                         LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: 3), spacing: 16) {
                             ForEach(thisWeek) { a in
                                 VStack(alignment: .leading, spacing: 4) {

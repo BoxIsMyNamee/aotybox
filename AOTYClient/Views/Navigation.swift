@@ -12,6 +12,7 @@ struct LearnAlbumRoute: Hashable { let artist: String; let album: String; let co
 struct UserRoute: Hashable { let username: String; let name: String; let avatar: String?; var nameColor: String? = nil }
 struct ProfileReviewsRoute: Hashable { let username: String }
 struct ProfileRatingsRoute: Hashable { let username: String; let path: String?; let isMe: Bool }
+struct UpcomingRoute: Hashable {}
 
 struct PushAction {
     let action: (any Hashable) -> Void
@@ -78,6 +79,11 @@ extension View {
                     #if os(macOS)
                     .toolbar { MacSearchToolbarItem() }
                     #endif
+            }
+            .navigationDestination(for: UpcomingRoute.self) { _ in
+                FeedList(feed: .upcoming, singles: false)
+                    .navigationTitle("Upcoming")
+                    .inlineNavTitle()
             }
     }
 }
