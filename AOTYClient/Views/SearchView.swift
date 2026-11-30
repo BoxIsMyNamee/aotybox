@@ -86,7 +86,7 @@ private struct SearchContent: View {
                             Spacer()
                             Button("Clear") { withAnimation { recentJSON = "[]" } }.font(.subheadline)
                         }
-                        ForEach(recents, id: \.self) { r in
+                        ForEach(Array(recents.prefix(3)), id: \.self) { r in
                             HStack(spacing: 12) {
                                 Image(systemName: "clock.arrow.circlepath").foregroundStyle(.secondary)
                                 Text(r).foregroundStyle(.primary)
@@ -274,7 +274,7 @@ private struct SearchContent: View {
     private func remember(_ q: String) {
         var list = recents.filter { $0.caseInsensitiveCompare(q) != .orderedSame }
         list.insert(q, at: 0)
-        save(Array(list.prefix(12)))
+        save(Array(list.prefix(3)))
     }
 
     // MARK: Actions
@@ -536,7 +536,7 @@ private struct MacSearchBody: View {
     private func remember(_ q: String) {
         var list = recents.filter { $0.caseInsensitiveCompare(q) != .orderedSame }
         list.insert(q, at: 0)
-        if let d = try? JSONEncoder().encode(Array(list.prefix(12))), let s = String(data: d, encoding: .utf8) { recentJSON = s }
+        if let d = try? JSONEncoder().encode(Array(list.prefix(3))), let s = String(data: d, encoding: .utf8) { recentJSON = s }
     }
 }
 #endif
