@@ -10,11 +10,7 @@ struct ListenButton: View {
     var body: some View {
         Button { showing = true } label: {
             Image(systemName: "waveform.and.mic")
-                .font(.title3.weight(.medium))
-                .foregroundStyle(.tint)
-                .frame(width: 44, height: 44)
         }
-        .buttonStyle(.plain)
         .accessibilityLabel("Identify a song")
         // From the Lock Screen widget or control (possibly before this screen existed).
         .onAppear { if ListenRequest.take() { showing = true } }

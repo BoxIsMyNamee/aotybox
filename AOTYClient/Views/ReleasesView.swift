@@ -22,28 +22,10 @@ struct ReleasesView: View {
 
     var body: some View {
         AppStack {
-            VStack(spacing: 0) {
-                #if os(iOS)
-                HStack(alignment: .center) {
-                    AOTYLogo().frame(height: 30)
-                    Spacer()
-                    HStack(spacing: 10) {
-                        ListenButton()
-                            .glassEffect(.regular.interactive(), in: Circle())
-                        NotificationBell()
-                            .glassEffect(.regular.interactive(), in: Circle())
-                    }
-                }
-                .padding(.horizontal)
-                .padding(.top, 4)
-                .padding(.bottom, 12)
-                #endif
-
-                // Mission Control-style sliding pages; each feed loads lazily on first visit and stays cached.
-                SlidingPager(items: feeds, selection: $feed) { f in
-                    FeedList(feed: f, singles: singles)
-                        .id("\(f.rawValue)-\(singles)")
-                }
+            // Mission Control-style sliding pages; each feed loads lazily on first visit and stays cached.
+            SlidingPager(items: feeds, selection: $feed) { f in
+                FeedList(feed: f, singles: singles)
+                    .id("\(f.rawValue)-\(singles)")
             }
             .safeAreaInset(edge: .bottom) {
                 // Feed switcher + Albums/Singles, floating above the tab bar.
@@ -59,19 +41,18 @@ struct ReleasesView: View {
                 .padding(.bottom, 8)
                 #endif
             }
-            #if os(macOS)
             .tabLogo(backTitle: singles ? "Singles" : "Releases")
             .toolbar {
                 ToolbarItem(placement: .automatic) { ListenButton() }
+                #if os(macOS)
                 ToolbarSpacer(.fixed)
+                #endif
                 ToolbarItem(placement: .automatic) { NotificationBell() }
+                #if os(macOS)
                 ToolbarSpacer(.fixed)
                 MacSearchToolbarItem()
+                #endif
             }
-            #else
-            .navigationTitle(singles ? "Singles" : "Releases")
-            .hideNavBar()
-            #endif
             .onChange(of: singles) { if singles && feed == .upcoming { feed = .new } }
         }
     }
@@ -310,12 +291,9 @@ struct NotificationBell: View {
     var body: some View {
         Button { showing = true } label: {
             Image(systemName: count > 0 ? "bell.badge" : "bell")
-                .font(.title3.weight(.medium))
                 .symbolRenderingMode(.palette)
                 .foregroundStyle(count > 0 ? AnyShapeStyle(Color.red) : AnyShapeStyle(.tint), AnyShapeStyle(.tint))
-                .frame(width: 44, height: 44)
         }
-        .buttonStyle(.plain)
         .accessibilityLabel(count > 0 ? "\(count) notifications" : "Notifications")
         .sheet(isPresented: $showing, onDismiss: { Task { await check(fresh: true) } }) {
             NotificationsSheet(href: href).accentTint()
