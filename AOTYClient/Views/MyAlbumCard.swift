@@ -16,6 +16,7 @@ struct MyAlbumCard: View {
     @State private var error: String?
     @State private var expanded = false
     @State private var editing = false
+    @State private var editingScore = false
     @State private var draftSaved = false
     @State private var draftTick: Task<Void, Never>?
     @State private var loadingFull = false
@@ -110,7 +111,11 @@ struct MyAlbumCard: View {
     @FocusState private var focus: Field?
     private enum Field { case score, review }
 
-    private var id: String { box.albumID.map(String.init) ?? "" }
+    private var id: String {
+        if let aid = box.albumID { return String(aid) }
+        if let first = slug?.split(separator: "-").first, !first.isEmpty, first.allSatisfy(\.isNumber) { return String(first) }
+        return ""
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -237,16 +242,31 @@ struct MyAlbumCard: View {
     // MARK: Score
 
     @ViewBuilder private var scoreArea: some View {
-        if let r = box.rating, !editing {
-            HStack(spacing: 8) {
-                Text(String(Int(r.rounded())))
-                    .font(.system(.title3, design: .rounded).weight(.bold).monospacedDigit())
-                ZStack(alignment: .leading) {
-                    Capsule().fill(.quaternary)
-                    Capsule().fill(scoreColor(r)).frame(width: 44 * r / 100)
+        if let r = box.rating, !editing, !editingScore {
+            Button {
+                scoreText = String(Int(r.rounded()))
+                error = nil
+                withAnimation(.snappy(duration: 0.2)) { editingScore = true }
+                focus = .score
+            } label: {
+                HStack(spacing: 8) {
+                    Text(String(Int(r.rounded())))
+                        .font(.system(.title3, design: .rounded).weight(.bold).monospacedDigit())
+                        .foregroundStyle(.primary)
+                    ZStack(alignment: .leading) {
+                        Capsule().fill(.quaternary)
+                        Capsule().fill(scoreColor(r)).frame(width: 44 * r / 100)
+                    }
+                    .frame(width: 44, height: 4)
+                    Image(systemName: "pencil")
+                        .font(.caption2.weight(.semibold))
+                        .foregroundStyle(.tertiary)
                 }
-                .frame(width: 44, height: 4)
+                .padding(.vertical, 2)
+                .contentShape(Rectangle())
             }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Edit score")
         } else {
             HStack(spacing: 8) {
                 TextField("0–100", text: $scoreText)
@@ -258,7 +278,7 @@ struct MyAlbumCard: View {
                     .background(Color.platformTertiaryFill, in: RoundedRectangle(cornerRadius: 8))
                 Button { Task { await rate() } } label: {
                     Group {
-                        if busy == "rate" { ProgressView().controlSize(.mini) } else { Text("Rate") }
+                        if busy == "rate" { ProgressView().controlSize(.mini) } else { Text(box.rating == nil ? "Rate" : "Save") }
                     }
                     .font(.subheadline.weight(.semibold))
                     .frame(width: 54, height: 32)
@@ -266,17 +286,36 @@ struct MyAlbumCard: View {
                 }
                 .buttonStyle(.plain)
                 .disabled(busy != nil || Int(scoreText).map { !(0...100).contains($0) } ?? true)
+                if editingScore && !editing {
+                    Button {
+                        focus = nil; error = nil
+                        withAnimation(.snappy(duration: 0.2)) { editingScore = false }
+                    } label: {
+                        Image(systemName: "xmark")
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(.secondary)
+                            .frame(width: 28, height: 32)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Cancel score edit")
+                }
             }
         }
     }
 
     private func rate() async {
         guard let v = Int(scoreText), (0...100).contains(v) else { error = "Score must be 0–100."; return }
+        guard !id.isEmpty else { error = "Couldn't find album ID. Try refreshing."; return }
         focus = nil; error = nil; busy = "rate"
         defer { busy = nil }
-        if await AOTYAPI.shared.albumAction("insertRatingLarge.php", ["albumID": id, "value": String(v)]) != nil {
+        if let reply = await AOTYAPI.shared.albumAction("insertRatingLarge.php", ["albumID": id, "value": String(v)]),
+           !reply.contains("type=\"password\"") {
             Haptic.impact(.medium)
-            withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) { box.rating = Double(v) }
+            withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) {
+                box.rating = Double(v)
+                editingScore = false
+            }
             forgetPage()
         } else {
             error = "AOTY didn't accept the rating. Try again."
