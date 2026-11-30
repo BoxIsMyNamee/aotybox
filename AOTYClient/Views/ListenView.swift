@@ -11,8 +11,8 @@ struct ListenButton: View {
         Button { showing = true } label: {
             Image(systemName: "waveform.and.mic")
                 .font(.title3.weight(.medium))
-                .foregroundStyle(.primary)
-                .frame(width: 44, height: 40)
+                .foregroundStyle(.tint)
+                .frame(width: 44, height: 44)
         }
         .buttonStyle(.plain)
         .accessibilityLabel("Identify a song")

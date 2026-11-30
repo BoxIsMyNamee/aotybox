@@ -27,12 +27,12 @@ struct ReleasesView: View {
                 HStack(alignment: .center) {
                     AOTYLogo().frame(height: 30)
                     Spacer()
-                    HStack(spacing: 14) {
+                    HStack(spacing: 10) {
                         ListenButton()
+                            .glassEffect(.regular.interactive(), in: Circle())
                         NotificationBell()
+                            .glassEffect(.regular.interactive(), in: Circle())
                     }
-                    .padding(.horizontal, 8)
-                    .glassEffect(.regular, in: Capsule())
                 }
                 .padding(.horizontal)
                 .padding(.top, 4)
@@ -312,8 +312,8 @@ struct NotificationBell: View {
             Image(systemName: count > 0 ? "bell.badge" : "bell")
                 .font(.title3.weight(.medium))
                 .symbolRenderingMode(.palette)
-                .foregroundStyle(count > 0 ? Color.red : Color.primary, Color.primary)
-                .frame(width: 40, height: 40)
+                .foregroundStyle(count > 0 ? AnyShapeStyle(Color.red) : AnyShapeStyle(.tint), AnyShapeStyle(.tint))
+                .frame(width: 44, height: 44)
         }
         .buttonStyle(.plain)
         .accessibilityLabel(count > 0 ? "\(count) notifications" : "Notifications")
