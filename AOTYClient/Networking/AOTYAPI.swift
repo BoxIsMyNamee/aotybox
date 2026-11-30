@@ -240,6 +240,70 @@ actor AOTYAPI {
         return String(out.dropFirst(4))
     }
 
+    /// Rate an album (0–100). When changing an existing score, AOTY's `insertRatingLarge.php`
+    /// does not overwrite an existing rating on its own, so we check the live album page/script
+    /// for an update or delete endpoint, delete the old rating first, then insert the new one.
+    func setRating(albumID: String, value: Int, replacingExisting: Bool, slug: String? = nil) async -> String? {
+        let js = """
+        const post = async (ep, obj) => {
+          const body = Object.entries(obj)
+            .map(([k, v]) => encodeURIComponent(k) + "=" + encodeURIComponent(String(v)))
+            .join("&");
+          const r = await fetch(ep, {
+            method: "POST",
+            credentials: "include",
+            headers: { "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8", "X-Requested-With": "XMLHttpRequest" },
+            body
+          });
+          return { status: r.status, text: (await r.text()).slice(0, 2000) };
+        };
+
+        if (replacing) {
+          let updateEp = null, deleteEp = "/scripts/deleteRating.php";
+          let ratingId = null;
+          try {
+            const sources = [];
+            try { sources.push(await (await fetch("/scripts/albumScript.js", { credentials: "include" })).text()); } catch (e) {}
+            if (slug) {
+              try {
+                const html = await (await fetch("/album/" + slug + ".php", { credentials: "include" })).text();
+                sources.push(html);
+                const dm = html.match(/deleteRating[^>]{0,160}?(?:data-rating-id|data-id|id)=["'](\\d+)["']/i)
+                  || html.match(/(?:deleteRating|removeRating)\\s*\\(\\s*(\\d+)/i);
+                if (dm) ratingId = dm[1];
+              } catch (e) {}
+            }
+            const blob = sources.join("\\n");
+            const um = blob.match(/['"](\\/scripts\\/[^'"]*(?:update|edit|change)Rating[^'"]*\\.php)['"]/i);
+            if (um) updateEp = um[1];
+            const dpm = blob.match(/['"](\\/scripts\\/[^'"]*(?:delete|remove)Rating[^'"]*\\.php)['"]/i);
+            if (dpm) deleteEp = dpm[1];
+          } catch (e) {}
+
+          if (updateEp) {
+            const ur = await post(updateEp, { albumID: id, value: val });
+            if (ur.status === 200 && !ur.text.includes('type="password"')) {
+              return "200|" + updateEp + "|" + ur.text;
+            }
+          }
+          const delParams = { albumID: id, id: ratingId || id };
+          if (ratingId) delParams.ratingID = ratingId;
+          await post(deleteEp, delParams);
+        }
+
+        const ir = await post("/scripts/insertRatingLarge.php", { albumID: id, value: val });
+        return ir.status + "|insertRatingLarge.php|" + ir.text;
+        """
+        guard let out = try? await AOTYScraper.shared.runJS(js, args: [
+            "id": albumID,
+            "val": value,
+            "replacing": replacingExisting,
+            "slug": slug ?? ""
+        ]) else { return nil }
+        guard out.hasPrefix("200|"), !out.contains("type=\"password\"") else { return nil }
+        return out
+    }
+
     /// Update your existing review the way AOTY's own Update button does. The request is read out of
     /// AOTY's album script at run time (so it follows the site if it changes), with a sensible fallback.
     func updateReview(albumID: String, text: String) async -> Bool {

@@ -309,8 +309,7 @@ struct MyAlbumCard: View {
         guard !id.isEmpty else { error = "Couldn't find album ID. Try refreshing."; return }
         focus = nil; error = nil; busy = "rate"
         defer { busy = nil }
-        if let reply = await AOTYAPI.shared.albumAction("insertRatingLarge.php", ["albumID": id, "value": String(v)]),
-           !reply.contains("type=\"password\"") {
+        if await AOTYAPI.shared.setRating(albumID: id, value: v, replacingExisting: box.rating != nil, slug: slug) != nil {
             Haptic.impact(.medium)
             withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) {
                 box.rating = Double(v)
@@ -407,7 +406,7 @@ struct MyAlbumCard: View {
         focus = nil; error = nil; busy = "post"
         defer { busy = nil }
         if let v = Int(scoreText), (0...100).contains(v), Double(v) != box.rating {
-            guard await AOTYAPI.shared.albumAction("insertRatingLarge.php", ["albumID": id, "value": String(v)]) != nil else {
+            guard await AOTYAPI.shared.setRating(albumID: id, value: v, replacingExisting: box.rating != nil, slug: slug) != nil else {
                 error = "AOTY didn't accept the new score. Your text is still here."; return
             }
             box.rating = Double(v)
@@ -473,6 +472,13 @@ struct MyAlbumCard: View {
 
     /// So the next visit shows the change instead of a saved copy.
     private func forgetPage() {
-        if let slug { Task { await AOTYScraper.shared.forget("/album/\(slug).php") } }
+        Task {
+            if let slug { await AOTYScraper.shared.forget("/album/\(slug).php") }
+            let u = (box.userSlug?.isEmpty == false ? box.userSlug : nil) ?? (myUsername.isEmpty ? nil : myUsername)
+            if let u {
+                await AOTYScraper.shared.forget("/user/\(u)/")
+                await AOTYScraper.shared.forget("/user/\(u)/ratings/")
+            }
+        }
     }
 }
