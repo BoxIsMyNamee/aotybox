@@ -66,6 +66,10 @@ actor AOTYAPI {
         return try await get("/upcoming", ["page": "\(page)"], as: AlbumListResponse.self).albums
     }
 
+    func anticipated() async throws -> [AlbumBlock] {
+        try await device("/discover/anticipated/", .blocks, AlbumListResponse.self).albums
+    }
+
     /// source: "6-highest-rated" (critics) or "user-highest-rated" (users). period: a year like "2026", or "all".
     func chart(source: String, period: String, page: Int = 1) async throws -> ChartResponse {
         if Self.usesDevice { return try await device("/ratings/\(source)/\(period)/\(page)", .chart, ChartResponse.self) }

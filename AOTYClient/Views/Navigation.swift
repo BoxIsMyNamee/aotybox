@@ -81,9 +81,7 @@ extension View {
                     #endif
             }
             .navigationDestination(for: UpcomingRoute.self) { _ in
-                FeedList(feed: .upcoming, singles: false)
-                    .navigationTitle("Upcoming")
-                    .inlineNavTitle()
+                UpcomingView()
             }
     }
 }
