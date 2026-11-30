@@ -70,7 +70,7 @@ private struct SearchContent: View {
             let s = await AOTYAPI.shared.suggestions(q)
             if !Task.isCancelled, query.trimmingCharacters(in: .whitespaces) == q { suggestions = s }
         }
-        .task { if thisWeek.isEmpty { thisWeek = Array(((try? await AOTYAPI.shared.upcoming()) ?? []).prefix(24)) } }
+        .task { if thisWeek.isEmpty { thisWeek = Array(((try? await AOTYAPI.shared.anticipated()) ?? []).prefix(24)) } }
     }
 
     // MARK: Idle
