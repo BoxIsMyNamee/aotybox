@@ -104,10 +104,10 @@ private struct SearchContent: View {
 
                 if !thisWeek.isEmpty {
                     VStack(alignment: .leading, spacing: 12) {
-                        Button { push(UpcomingRoute()) } label: {
-                            HStack(spacing: 5) {
-                                Text("Upcoming").font(.title2.bold()).foregroundStyle(.primary)
-                                Image(systemName: "chevron.right").font(.subheadline.weight(.bold)).foregroundStyle(.secondary)
+                        NavigationLink(value: UpcomingRoute()) {
+                            HStack(spacing: 6) {
+                                Text("Upcoming").font(.title.bold()).foregroundStyle(.primary)
+                                Image(systemName: "chevron.right").font(.headline.weight(.bold)).foregroundStyle(.secondary)
                             }
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .contentShape(Rectangle())
