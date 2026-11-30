@@ -99,9 +99,11 @@ private struct ChartList: View {
                              critic: source == .critics ? item.score : nil,
                              user: source == .users ? item.score : nil,
                              mustHear: item.mustHear ?? false,
+                             coverSize: 72,
                              genres: item.genres.map { $0.prefix(2).joined(separator: ", ") },
                              reserveLines: true)
                 }
+                .listRowInsets(EdgeInsets(top: 10, leading: 12, bottom: 10, trailing: 16))
                 .onAppear { if item == items.last { Task { await loadMore() } } }
             }
             if loading { ProgressView().frame(maxWidth: .infinity).listRowSeparator(.hidden) }

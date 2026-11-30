@@ -74,13 +74,22 @@ struct AlbumRow: View {
     }
 
     var body: some View {
-        HStack(alignment: .center, spacing: 14) {
+        HStack(alignment: .center, spacing: rank == nil ? 14 : 12) {
             if let rank {
-                Text("\(rank)").font(.subheadline.monospacedDigit()).foregroundStyle(.secondary).frame(width: 28)
+                HStack(spacing: 8) {
+                    Text("\(rank)")
+                        .font(.subheadline.monospacedDigit())
+                        .foregroundStyle(.secondary)
+                        .frame(width: 24, alignment: .trailing)
+                    Cover(url: cover, size: effectiveCoverSize)
+                }
+            } else {
+                Cover(url: cover, size: effectiveCoverSize)
             }
-            Cover(url: cover, size: effectiveCoverSize)
             VStack(alignment: .leading, spacing: 3) {
-                Text(artist).font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
+                if !artist.isEmpty {
+                    Text(artist).font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
+                }
                 HStack(spacing: 4) {
                     Text(title).font(.body.weight(.semibold)).lineLimit(2)
                     if mustHear { Image(systemName: "star.fill").font(.caption2).foregroundStyle(.tint) }

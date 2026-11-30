@@ -305,6 +305,8 @@ for (const [kind, path] of pages) {
   check(vt1 && vt1.title === "Starting From Zero" && vt1.artist === "Justice" && JSON.stringify(vt1.features) === '["Michael McDonald"]', "VA track with feat: " + JSON.stringify(vt1));
   check(vt2 && vt2.title === "Sexy Magic" && vt2.artist === "CA7RIEL & Paco Amoroso, PinkPantheress" && vt2.features.length === 0, "VA track multi-artist: " + JSON.stringify(vt2));
   check(vt3 && vt3.title === "Go Easy" && vt3.artist === "Dua Lipa" && vt3.features.length === 0, "VA track plain title: " + JSON.stringify(vt3));
+  const ch = aotyExtract("chart", `<div id="rank-1" class="albumListRow"><h2 class="albumListTitle"><span class="albumListRank">1.</span> <span class="albumListArtist"><a href="/artist/35051-phoebe-bridgers/">Phoebe Bridgers</a></span> - <a href="/album/1884687-phoebe-bridgers-lost-weekend.php" itemprop="url">Lost Weekend</a></h2><div class="scoreValue">91</div></div>`, "x");
+  check(ch.items[0] && ch.items[0].artist === "Phoebe Bridgers" && ch.items[0].album === "Lost Weekend" && ch.items[0].score === 91, "chart row split artist span: " + JSON.stringify(ch.items[0]));
 }
 
 console.log(`\n${failures} failure(s)`);

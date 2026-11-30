@@ -1,4 +1,4 @@
-// parser rev 2026-11-28a
+// parser rev 2026-11-29a
 // AOTY page extractors. Run inside the app's hidden WKWebView (same-origin with
 // albumoftheyear.org) and in CI under linkedom for tests.
 // Selectors ported from edideaur/AOTY-api's scrapers.
@@ -185,9 +185,20 @@ function aotyChart(doc) {
   var rows = doc.querySelectorAll(".albumListRow");
   for (var i = 0; i < rows.length; i++) {
     var r = rows[i];
-    var a = r.querySelector(".albumListTitle a[itemprop='url']") || r.querySelector(".albumListTitle a");
+    var artistEl = r.querySelector(".albumListTitle .albumListArtist") || r.querySelector(".albumListArtist");
+    var artist = aotyTxt(artistEl);
+    var a = r.querySelector(".albumListTitle a[itemprop='url']")
+      || r.querySelector(".albumListTitle a[href*='/album/']")
+      || r.querySelector(".albumListTitle a");
     var t = aotyTxt(a);
-    var d = t.indexOf(" - ");
+    var album = t;
+    if (!artist) {
+      var d = t.indexOf(" - ");
+      if (d > -1) {
+        artist = t.slice(0, d).trim();
+        album = t.slice(d + 3).trim();
+      }
+    }
     var genreBox = r.querySelector(".albumListGenre");
     var genres = [];
     if (genreBox) {
@@ -201,8 +212,8 @@ function aotyChart(doc) {
     var rank = aotyInt((r.getAttribute("id") || "").replace("rank-", ""));
     var item = {
       rank: rank == null ? i + 1 : rank,
-      artist: d > -1 ? t.slice(0, d).trim() : "",
-      album: d > -1 ? t.slice(d + 3).trim() : t,
+      artist: artist,
+      album: album,
       url: aotyAbs(a && a.getAttribute("href")),
       cover: aotyCleanImg(aotyImgSrc(r.querySelector(".albumListCover img"))) || null,
       date: aotyTxt(r.querySelector(".albumListDate")) || null,
