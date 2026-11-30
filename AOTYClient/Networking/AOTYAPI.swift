@@ -428,10 +428,23 @@ actor AOTYAPI {
     }
 
     /// Best guess at an artist's AOTY page from their name.
+    /// Tries the exact name first (so bands like "Simon & Garfunkel" match directly),
+    /// then falls back to the primary artist for collabs like "Hot Chip & Beth Ditto".
     func findArtistPath(name: String) async -> String? {
-        let q = name.queryEncoded
         struct R: Decodable { let paths: [String] }
-        return (try? await device("/search/artists/?q=\(q)", .artistSearch, R.self))?.paths.first
+        func lookup(_ query: String) async -> String? {
+            let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !trimmed.isEmpty else { return nil }
+            return (try? await device("/search/artists/?q=\(trimmed.queryEncoded)", .artistSearch, R.self))?.paths.first
+        }
+        if let exact = await lookup(name) { return exact }
+        for sep in [", ", " feat. ", " ft. ", " & ", " x ", " with ", " / "] {
+            if let range = name.range(of: sep, options: .caseInsensitive) {
+                let first = String(name[..<range.lowerBound])
+                if let hit = await lookup(first) { return hit }
+            }
+        }
+        return nil
     }
 
     /// An artist page: "/artist/183-kanye-west/".
