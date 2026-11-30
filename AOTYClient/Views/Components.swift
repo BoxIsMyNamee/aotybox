@@ -38,13 +38,45 @@ struct ScoreBadge: View {
     private var color: Color { scoreColor(score) }
 }
 
+/// Disc placeholder matching AOTY's missing-artwork icon.
+struct CoverPlaceholder: View {
+    var body: some View {
+        ZStack {
+            Color(white: 0.16)
+            Canvas { ctx, size in
+                let s = min(size.width, size.height)
+                let center = CGPoint(x: size.width / 2, y: size.height / 2)
+                let stroke = max(2, s * 0.055)
+                let tint = Color(white: 0.65).opacity(0.75)
+                let outerR = s * 0.29
+                let innerR = s * 0.135
+                let dotR = max(1.5, s * 0.045)
+                ctx.stroke(
+                    Path(ellipseIn: CGRect(x: center.x - outerR, y: center.y - outerR, width: outerR * 2, height: outerR * 2)),
+                    with: .color(tint),
+                    lineWidth: stroke
+                )
+                ctx.stroke(
+                    Path(ellipseIn: CGRect(x: center.x - innerR, y: center.y - innerR, width: innerR * 2, height: innerR * 2)),
+                    with: .color(tint),
+                    lineWidth: stroke
+                )
+                ctx.fill(
+                    Path(ellipseIn: CGRect(x: center.x - dotR, y: center.y - dotR, width: dotR * 2, height: dotR * 2)),
+                    with: .color(tint)
+                )
+            }
+        }
+    }
+}
+
 struct Cover: View {
     let url: URL?
     var size: CGFloat = 56
 
     var body: some View {
         CachedImage(url: url, maxPixel: size * 3) {
-            Rectangle().fill(.quaternary.opacity(0.5))
+            CoverPlaceholder()
         }
         .frame(width: size, height: size)
         .clipShape(RoundedRectangle(cornerRadius: size > 100 ? 10 : 4))
@@ -154,7 +186,7 @@ struct MacAlbumCard<Value: Hashable>: View {
                     .aspectRatio(1, contentMode: .fit)
                     .overlay {
                         CachedImage(url: cover, maxPixel: 512) {
-                            Rectangle().fill(.quaternary.opacity(0.5))
+                            CoverPlaceholder()
                         }
                     }
                     .clipped()

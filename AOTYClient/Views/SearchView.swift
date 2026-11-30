@@ -116,7 +116,7 @@ private struct SearchContent: View {
                         LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: 3), spacing: 16) {
                             ForEach(thisWeek) { a in
                                 VStack(alignment: .leading, spacing: 4) {
-                                    CachedImage(url: a.coverURL) { RoundedRectangle(cornerRadius: 8).fill(.quaternary) }
+                                    CachedImage(url: a.coverURL) { CoverPlaceholder() }
                                         .aspectRatio(1, contentMode: .fill)
                                         .clipShape(RoundedRectangle(cornerRadius: 8))
                                     Text(a.title).font(.caption.weight(.semibold)).lineLimit(1)

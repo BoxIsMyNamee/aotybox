@@ -85,11 +85,12 @@ private struct PopularUpcomingList: View {
                         title: album.title,
                         cover: album.coverURL,
                         subtitle: album.releaseDate ?? genreStore.date(for: album.slug),
-                        coverSize: 84,
+                        coverSize: 72,
                         genres: genreStore.label(for: album.slug),
-                        reserveLines: true
+                        reserveLines: false
                     )
                 }
+                .listRowInsets(EdgeInsets(top: 10, leading: 16, bottom: 10, trailing: 16))
                 .onAppear { genreStore.appeared(album.slug) }
                 .onDisappear { genreStore.disappeared(album.slug) }
             }
@@ -222,9 +223,10 @@ private struct AllUpcomingList: View {
                                 subtitle: Self.formatLabel(for: album),
                                 coverSize: 72,
                                 genres: genreStore.label(for: album.slug),
-                                reserveLines: true
+                                reserveLines: false
                             )
                         }
+                        .listRowInsets(EdgeInsets(top: 10, leading: 16, bottom: 10, trailing: 16))
                         .onAppear { genreStore.appeared(album.slug) }
                         .onDisappear { genreStore.disappeared(album.slug) }
                     }
