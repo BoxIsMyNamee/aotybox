@@ -24,8 +24,18 @@ struct ReleasesView: View {
         AppStack {
             // Mission Control-style sliding pages; each feed loads lazily on first visit and stays cached.
             SlidingPager(items: feeds, selection: $feed) { f in
+                #if os(macOS)
+                if f == .upcoming {
+                    MacUpcomingFeedView()
+                        .id("upcoming-mac")
+                } else {
+                    FeedList(feed: f, singles: singles)
+                        .id("\(f.rawValue)-\(singles)")
+                }
+                #else
                 FeedList(feed: f, singles: singles)
                     .id("\(f.rawValue)-\(singles)")
+                #endif
             }
             .safeAreaInset(edge: .bottom) {
                 // Feed switcher + Albums/Singles, floating above the tab bar.

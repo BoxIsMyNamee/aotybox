@@ -23,12 +23,58 @@ struct UpcomingView: View {
         }
         .navigationTitle("Upcoming")
         .inlineNavTitle()
+        #if os(macOS)
+        .toolbar { MacSearchToolbarItem() }
+        #endif
     }
 }
 
+#if os(macOS)
+/// Embedded Upcoming feed for macOS Releases tab: defaults to Popular (Highly Anticipated)
+/// with a top segmented toggle to switch to All (collapsible by day).
+struct MacUpcomingFeedView: View {
+    @State private var tab: UpcomingView.Tab = .popular
+    @State private var loadedAll = false
+
+    var body: some View {
+        VStack(spacing: 0) {
+            HStack {
+                Picker("Upcoming", selection: $tab) {
+                    ForEach(UpcomingView.Tab.allCases) { t in
+                        Text(t.rawValue).tag(t)
+                    }
+                }
+                .pickerStyle(.segmented)
+                .labelsHidden()
+                .frame(maxWidth: 240)
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.top, 10)
+            .padding(.bottom, 6)
+
+            ZStack {
+                PopularUpcomingList()
+                    .opacity(tab == .popular ? 1 : 0)
+                    .allowsHitTesting(tab == .popular)
+
+                if loadedAll || tab == .all {
+                    AllUpcomingList()
+                        .opacity(tab == .all ? 1 : 0)
+                        .allowsHitTesting(tab == .all)
+                }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+        .onChange(of: tab) {
+            if tab == .all { loadedAll = true }
+        }
+    }
+}
+#endif
+
 // MARK: - Popular (Highly Anticipated)
 
-private struct PopularUpcomingList: View {
+struct PopularUpcomingList: View {
     @ObservedObject private var genreStore = GenreStore.shared
     @State private var albums: [AlbumBlock] = []
     @State private var loading = false
@@ -147,7 +193,7 @@ private struct UpcomingDayGroup: Identifiable {
     var id: String { day }
 }
 
-private struct AllUpcomingList: View {
+struct AllUpcomingList: View {
     @ObservedObject private var genreStore = GenreStore.shared
     @State private var albums: [AlbumBlock] = []
     @State private var expandedDays: Set<String> = []
@@ -169,6 +215,99 @@ private struct AllUpcomingList: View {
     }
 
     var body: some View {
+        #if os(macOS)
+        ScrollView {
+            if let error, albums.isEmpty {
+                ErrorView(message: error) { await reload() }.padding(.top, 40)
+            } else if albums.isEmpty && !loading && loaded {
+                ContentUnavailableView("Nothing here yet", systemImage: "calendar", description: Text("Try refreshing in a moment."))
+                    .padding(.top, 40)
+            } else {
+                LazyVStack(alignment: .leading, spacing: 14) {
+                    ForEach(dayGroups) { group in
+                        let isExpanded = expandedDays.contains(group.day)
+                        VStack(alignment: .leading, spacing: 14) {
+                            Button {
+                                withAnimation(.snappy(duration: 0.22)) {
+                                    if isExpanded { expandedDays.remove(group.day) }
+                                    else { expandedDays.insert(group.day) }
+                                }
+                            } label: {
+                                HStack(spacing: 10) {
+                                    Text(group.day)
+                                        .font(.title3.weight(.semibold))
+                                        .foregroundStyle(.primary)
+                                    Spacer()
+                                    Text(group.albums.count == 1 ? "1 release" : "\(group.albums.count) releases")
+                                        .font(.subheadline.monospacedDigit())
+                                        .foregroundStyle(.secondary)
+                                    Image(systemName: "chevron.right")
+                                        .font(.caption.weight(.bold))
+                                        .foregroundStyle(.tertiary)
+                                        .rotationEffect(.degrees(isExpanded ? 90 : 0))
+                                }
+                                .padding(.horizontal, 16)
+                                .padding(.vertical, 12)
+                                .background(Color.platformSecondaryGroupedBackground, in: RoundedRectangle(cornerRadius: 12))
+                                .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(.white.opacity(0.08), lineWidth: 1))
+                                .contentShape(RoundedRectangle(cornerRadius: 12))
+                            }
+                            .buttonStyle(.plain)
+                            .onAppear {
+                                if group.day == dayGroups.last?.day {
+                                    Task { await loadMore() }
+                                }
+                            }
+
+                            if isExpanded {
+                                LazyVGrid(columns: macAlbumGridColumns, spacing: 28) {
+                                    ForEach(group.albums) { album in
+                                        MacAlbumCard(
+                                            value: album,
+                                            artist: album.artist,
+                                            title: album.title,
+                                            cover: album.coverURL,
+                                            subtitle: Self.formatLabel(for: album),
+                                            accentSubtitle: true,
+                                            genres: genreStore.label(for: album.slug),
+                                            isSingle: album.mediaType?.lowercased().contains("single") ?? false
+                                        )
+                                        .onAppear { genreStore.appeared(album.slug) }
+                                        .onDisappear { genreStore.disappeared(album.slug) }
+                                    }
+                                }
+                                .padding(.horizontal, 4)
+                                .padding(.bottom, 8)
+                            }
+                        }
+                    }
+
+                    if loading {
+                        ProgressView().frame(maxWidth: .infinity).padding(.vertical, 24)
+                    } else if canLoadMore && !albums.isEmpty {
+                        Button {
+                            Task { await loadMore() }
+                        } label: {
+                            Text("Load more days")
+                                .font(.subheadline.weight(.medium))
+                                .foregroundStyle(.tint)
+                                .frame(maxWidth: .infinity)
+                                .padding(.vertical, 12)
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+                .padding(.top, 10)
+                .padding(.bottom, 24)
+            }
+        }
+        .macPagePadding()
+        .refreshable { await refresh() }
+        .task { if !loaded { await reload() } }
+        .onReceive(NotificationCenter.default.publisher(for: .aotyReady)) { _ in
+            if albums.isEmpty || error != nil { Task { await reload() } }
+        }
+        #else
         List {
             if let error, albums.isEmpty {
                 ErrorView(message: error) { await reload() }
@@ -259,6 +398,7 @@ private struct AllUpcomingList: View {
         .onReceive(NotificationCenter.default.publisher(for: .aotyReady)) { _ in
             if albums.isEmpty || error != nil { Task { await reload() } }
         }
+        #endif
     }
 
     private func reload() async {
