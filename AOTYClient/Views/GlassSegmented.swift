@@ -137,19 +137,22 @@ struct SlidingPager<T: Hashable & Identifiable, Page: View>: View {
     var body: some View {
         GeometryReader { geo in
             let w = max(geo.size.width, 1)
+            let bottomInset = geo.safeAreaInsets.bottom
+            let fullH = geo.size.height + bottomInset
             ZStack(alignment: .topLeading) {
                 ForEach(Array(items.enumerated()), id: \.element.id) { idx, item in
                     let isCurrent = idx == selectedIndex
                     let isAdjacent = abs(idx - selectedIndex) == 1
                     if isCurrent || visited.contains(item) || (isDragging && isAdjacent) {
                         page(item)
-                            .frame(width: w, height: geo.size.height)
+                            .safeAreaPadding(.bottom, bottomInset)
+                            .frame(width: w, height: fullH)
                             .offset(x: CGFloat(idx - selectedIndex) * w + dragOffset)
                             .allowsHitTesting(isCurrent)
                     }
                 }
             }
-            .frame(width: w, height: geo.size.height, alignment: .topLeading)
+            .frame(width: w, height: fullH, alignment: .topLeading)
             .clipped()
         }
         .animation(isDragging ? nil : .spring(response: 0.32, dampingFraction: 0.86), value: selectedIndex)
