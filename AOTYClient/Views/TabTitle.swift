@@ -41,7 +41,7 @@ extension View {
                                 #if os(macOS)
                                 .frame(width: 60, height: 22)
                                 #else
-                                .frame(width: 88, height: 32)
+                                .frame(width: 74, height: 27)
                                 #endif
                         } else {
                             Text("AOTY").font(.largeTitle.bold())
