@@ -34,16 +34,20 @@ extension View {
                 ToolbarItem(placement: .platformTopBarLeading) {
                     Group {
                         if let img = PlatformImage(named: "aoty-logo") {
-                            Image(platformImage: img).renderingMode(.template).resizable().scaledToFit()
+                            Image(platformImage: img)
+                                .renderingMode(.template)
+                                .resizable()
+                                .scaledToFit()
+                                #if os(macOS)
+                                .frame(width: 60, height: 22)
+                                #else
+                                .frame(width: 88, height: 32)
+                                #endif
                         } else {
-                            Text("AOTY").font(.title2.bold())
+                            Text("AOTY").font(.largeTitle.bold())
                         }
                     }
-                    #if os(macOS)
-                    .frame(height: 22)
-                    #else
-                    .frame(height: 30)
-                    #endif
+                    .fixedSize()
                     .foregroundStyle(.primary)
                     .accessibilityLabel("Album of the Year")
                     .accessibilityAddTraits(.isHeader)
