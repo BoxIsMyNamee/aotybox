@@ -148,6 +148,7 @@ struct FeedList: View {
                                  coverSize: 84, genres: genreStore.label(for: album.slug), reserveLines: true)
                     }
                 }
+                    .listRowSeparator(album == albums.first ? .hidden : .visible, edges: .top)
                     .onAppear {
                         genreStore.appeared(album.slug)
                         if albums.suffix(6).contains(album) { Task { await loadMore() } }

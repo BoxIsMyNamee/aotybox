@@ -137,6 +137,7 @@ struct PopularUpcomingList: View {
                     )
                 }
                 .listRowInsets(EdgeInsets(top: 10, leading: 16, bottom: 10, trailing: 16))
+                .listRowSeparator(album == albums.first ? .hidden : .visible, edges: .top)
                 .onAppear { genreStore.appeared(album.slug) }
                 .onDisappear { genreStore.disappeared(album.slug) }
             }
