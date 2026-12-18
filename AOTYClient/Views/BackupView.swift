@@ -1,6 +1,9 @@
 import SwiftUI
 import UniformTypeIdentifiers
 import WebKit
+#if os(iOS)
+import UIKit
+#endif
 
 /// Portable snapshot of all AOTYbox settings, API keys, AOTY session cookies,
 /// profile background, review drafts, and saved AI chats.
@@ -257,9 +260,13 @@ struct BackupSettingsView: View {
                 .disabled(busy)
 
                 Button {
+                    status = nil
                     showImporter = true
                 } label: {
-                    Label("Import Backup", systemImage: "square.and.arrow.down")
+                    HStack {
+                        Label("Import Backup", systemImage: "square.and.arrow.down")
+                        if busy { Spacer(); ProgressView().controlSize(.small) }
+                    }
                 }
                 .disabled(busy)
             } footer: {
@@ -282,30 +289,50 @@ struct BackupSettingsView: View {
         }
         .formStyle(.grouped)
         .navigationTitle("Backup & Restore")
-        .fileExporter(
-            isPresented: $showExporter,
-            document: exportDoc,
-            contentType: .json,
-            defaultFilename: "AOTYbox-Backup"
-        ) { result in
-            switch result {
-            case .success:
-                isError = false
-                status = "Backup exported."
-            case let .failure(err):
-                isError = true
-                status = "Export failed: \(err.localizedDescription)"
-            }
+        // Keep exporter and importer on separate views — attaching both directly to the same
+        // SwiftUI view causes iOS to drop the importer's selection callback.
+        .background {
+            Color.clear
+                .fileExporter(
+                    isPresented: $showExporter,
+                    document: exportDoc,
+                    contentType: .json,
+                    defaultFilename: "AOTYbox-Backup"
+                ) { result in
+                    switch result {
+                    case .success:
+                        isError = false
+                        status = "Backup exported."
+                    case let .failure(err):
+                        isError = true
+                        status = "Export failed: \(err.localizedDescription)"
+                    }
+                }
         }
-        .fileImporter(isPresented: $showImporter, allowedContentTypes: [.json]) { result in
-            switch result {
-            case let .success(url):
-                Task { await performImport(from: url) }
-            case let .failure(err):
-                isError = true
-                status = "Import failed: \(err.localizedDescription)"
+        #if os(iOS)
+        .sheet(isPresented: $showImporter) {
+            BackupImportPicker { url in
+                showImporter = false
+                if let url {
+                    Task { await performImport(from: url, isCopy: true) }
+                }
             }
+            .ignoresSafeArea()
         }
+        #else
+        .background {
+            Color.clear
+                .fileImporter(isPresented: $showImporter, allowedContentTypes: [.json, .plainText]) { result in
+                    switch result {
+                    case let .success(url):
+                        Task { await performImport(from: url, isCopy: false) }
+                    case let .failure(err):
+                        isError = true
+                        status = "Import failed: \(err.localizedDescription)"
+                    }
+                }
+        }
+        #endif
     }
 
     private func prepareExport() async {
@@ -322,9 +349,9 @@ struct BackupSettingsView: View {
         showExporter = true
     }
 
-    private func performImport(from url: URL) async {
+    private func performImport(from url: URL, isCopy: Bool) async {
         busy = true; defer { busy = false }
-        let scoped = url.startAccessingSecurityScopedResource()
+        let scoped = isCopy ? false : url.startAccessingSecurityScopedResource()
         defer { if scoped { url.stopAccessingSecurityScopedResource() } }
         do {
             let data = try Data(contentsOf: url)
@@ -340,3 +367,35 @@ struct BackupSettingsView: View {
         }
     }
 }
+
+#if os(iOS)
+/// Native Files picker using `asCopy: true` so iCloud/Downloads JSON files are copied locally
+/// and immediately readable without security-scoped bookmark failures.
+private struct BackupImportPicker: UIViewControllerRepresentable {
+    let onPick: (URL?) -> Void
+
+    func makeCoordinator() -> Coordinator { Coordinator(onPick: onPick) }
+
+    func makeUIViewController(context: Context) -> UIDocumentPickerViewController {
+        let picker = UIDocumentPickerViewController(forOpeningContentTypes: [.json, .plainText, .data], asCopy: true)
+        picker.allowsMultipleSelection = false
+        picker.delegate = context.coordinator
+        return picker
+    }
+
+    func updateUIViewController(_ uiViewController: UIDocumentPickerViewController, context: Context) {}
+
+    final class Coordinator: NSObject, UIDocumentPickerDelegate {
+        let onPick: (URL?) -> Void
+        init(onPick: @escaping (URL?) -> Void) { self.onPick = onPick }
+
+        func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) {
+            onPick(urls.first)
+        }
+
+        func documentPickerWasCancelled(_ controller: UIDocumentPickerViewController) {
+            onPick(nil)
+        }
+    }
+}
+#endif
