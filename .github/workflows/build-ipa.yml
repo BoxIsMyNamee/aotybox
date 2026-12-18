@@ -126,7 +126,7 @@ jobs:
               "subtitle": "Album of the Year client", "localizedDescription": "Native client for albumoftheyear.org.",
               "iconURL": f"https://raw.githubusercontent.com/{repo}/main/icon.png",
               "versions": [version],
-              "version": version["version"], "versionDate": now, "versionDescription": notes,
+              "version": version["version"], "buildVersion": n, "versionDate": now, "versionDescription": notes,
               "downloadURL": url, "size": size,
             }],
             "news": [],
@@ -154,13 +154,16 @@ jobs:
 
       - name: Mirror source.json to the "source" branch (raw.githubusercontent.com is faster and steadier than release downloads)
         if: github.ref == 'refs/heads/main'
+        env:
+          N: ${{ github.run_number }}
         run: |
           # The app download comes from here too: GitHub's release links keep timing out (HTTP 504).
           mkdir mirror && cp AOTYClient.ipa AOTY-macOS-arm64.zip AOTY-macOS-arm64.aotyupdate mirror/
           python3 - <<'PY'
-          import json
+          import json, os
           s = json.load(open("source.json"))
-          raw = "https://raw.githubusercontent.com/${{ github.repository }}/source/AOTYClient.ipa"
+          n = os.environ["N"]
+          raw = f"https://raw.githubusercontent.com/${{ github.repository }}/source/AOTYClient.ipa?v={n}"
           for app in s["apps"]:
               app["downloadURL"] = raw
               for v in app.get("versions", []): v["downloadURL"] = raw
