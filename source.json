@@ -1,0 +1,34 @@
+{
+  "name": "AOTYbox",
+  "identifier": "com.harper.aotybox.source",
+  "subtitle": "Builds of the AOTY client",
+  "website": "https://github.com/BoxIsMyNamee/aotybox",
+  "apps": [
+    {
+      "name": "AOTY",
+      "bundleIdentifier": "com.harper.aotybox",
+      "developerName": "Harper",
+      "subtitle": "Album of the Year client",
+      "localizedDescription": "Native client for albumoftheyear.org.",
+      "iconURL": "https://raw.githubusercontent.com/BoxIsMyNamee/aotybox/main/icon.png",
+      "versions": [
+        {
+          "version": "0.1.236",
+          "buildVersion": "236",
+          "date": "2026-12-18T21:34:32Z",
+          "localizedDescription": "Add top-level buildVersion and versioned downloadURL to source.json for Feather",
+          "downloadURL": "https://raw.githubusercontent.com/BoxIsMyNamee/aotybox/source/AOTYClient.ipa?v=236",
+          "size": 2422837,
+          "minOSVersion": "17.0"
+        }
+      ],
+      "version": "0.1.236",
+      "buildVersion": "236",
+      "versionDate": "2026-12-18T21:34:32Z",
+      "versionDescription": "Add top-level buildVersion and versioned downloadURL to source.json for Feather",
+      "downloadURL": "https://raw.githubusercontent.com/BoxIsMyNamee/aotybox/source/AOTYClient.ipa?v=236",
+      "size": 2422837
+    }
+  ],
+  "news": []
+}
